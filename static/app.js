@@ -2096,6 +2096,173 @@ function initFluiddBookmarklet() {
   }
   makeCopyHandler(document.getElementById('fluiddCopyBtn'));
   makeCopyHandler(document.getElementById('fluiddCopyBtnSettings'));
+
+  // ---------- Fluidd integration help ----------
+  function addFluiddHelp(buttonId) {
+    const btn = document.getElementById(buttonId);
+    if (!btn || !btn.parentElement) return;
+
+    const container = btn.parentElement;
+
+    if (container.querySelector('.cfsync-fluidd-help')) return;
+
+    const help = document.createElement('details');
+    help.className = 'cfsync-fluidd-help';
+
+    help.style.cssText =
+      'width:100%;flex-basis:100%;box-sizing:border-box;' +
+      'margin-top:12px;padding:12px;' +
+      'border:1px solid rgba(128,128,128,.3);' +
+      'border-radius:8px;font-size:12px;line-height:1.6;' +
+      'text-align:left;white-space:normal;';
+
+    const summary = document.createElement('summary');
+    summary.textContent = 'Help / Printer detection';
+    summary.style.cssText =
+      'cursor:pointer;font-weight:600;';
+
+    const content = document.createElement('div');
+    content.style.cssText = 'margin-top:12px;';
+
+    function section(title, text) {
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+
+      const paragraph = document.createElement('p');
+      paragraph.textContent = text;
+      paragraph.style.cssText = 'margin:4px 0 12px;';
+
+      content.append(heading, paragraph);
+    }
+
+    function example(code) {
+      const pre = document.createElement('pre');
+      pre.textContent = code;
+      pre.style.cssText =
+        'padding:10px;border-radius:6px;' +
+        'background:rgba(128,128,128,.12);' +
+        'white-space:pre-wrap;overflow-wrap:anywhere;' +
+        'font-size:11px;user-select:text;margin:6px 0 14px;';
+      content.appendChild(pre);
+    }
+
+    section(
+      'Automatic printer detection',
+      'Both Bookmarklet and Tampermonkey automatically detect ' +
+      'the printer using the hostname of the Fluidd page. ' +
+      'No additional configuration is required when it matches ' +
+      'the printer address configured in CFSync.'
+    );
+
+    section(
+      'Single-printer installations',
+      'If the hostname cannot be resolved and no explicit printer ' +
+      'ID is configured, CFSync can fall back to the only ' +
+      'configured printer.'
+    );
+
+    section(
+      'Manual configuration',
+      'When using multiple printers behind a reverse proxy, ' +
+      'custom domains or shared hostnames, specify the printer ' +
+      'manually using CFSYNC_PRINTER_ID. Use the printer IP ' +
+      'address or its configured CFSync ID.'
+    );
+
+    section(
+      '1. Tampermonkey',
+      'Open the Tampermonkey dashboard, select the CFSync ' +
+      'userscript and locate the window.CFSYNC_URL assignment. ' +
+      'Add or uncomment the CFSYNC_PRINTER_ID line immediately ' +
+      'after it, before the panel script is loaded.'
+    );
+
+    example(
+      'window.CFSYNC_URL = ' + JSON.stringify(origin) + ';\n' +
+      "window.CFSYNC_PRINTER_ID = '192.168.1.100';"
+    );
+
+    section(
+      'Save and reload',
+      'Replace 192.168.1.100 with your actual printer address ' +
+      'or ID. Save the userscript and reload Fluidd.'
+    );
+
+    section(
+      '2. Bookmarklet',
+      'Drag the bookmarklet to your bookmarks bar. ' +
+      'Right-click the saved bookmark and select Edit. ' +
+      'In the URL or Location field, insert the printer ID ' +
+      'assignment immediately after window.CFSYNC_URL.'
+    );
+
+    example(
+      'javascript:(function(){' +
+      'window.CFSYNC_URL=' + JSON.stringify(origin) + ';' +
+      "window.CFSYNC_PRINTER_ID='192.168.1.100';" +
+      "var s=document.createElement('script');" +
+      "s.src=window.CFSYNC_URL+" +
+      "'/static/fluidd-panel.js?t='+Date.now();" +
+      'document.head.appendChild(s);})();'
+    );
+
+    section(
+      'Save the bookmark',
+      'Replace the example printer address, save the bookmark, ' +
+      'open Fluidd and click the bookmark to load the panel.'
+    );
+
+    section(
+      'Multiple printers under the same domain',
+      'Create a separate bookmarklet or userscript for each ' +
+      'printer. Each userscript should have the appropriate ' +
+      '@match rule and its own CFSYNC_PRINTER_ID.'
+    );
+
+    example(
+      '// Printer 1 userscript\n' +
+      '// @match https://printers.example.com/k2-1/*\n' +
+      "window.CFSYNC_PRINTER_ID = '192.168.1.100';\n\n" +
+      '// Printer 2 userscript\n' +
+      '// @match https://printers.example.com/k2-2/*\n' +
+      "window.CFSYNC_PRINTER_ID = '192.168.1.101';"
+    );
+
+    section(
+      'Centralized Fluidd installations',
+      'If a single Fluidd instance manages multiple printers, ' +
+      'CFSync does not automatically follow changes made using ' +
+      'Fluidd\'s internal printer selector.'
+    );
+
+    section(
+      'Troubleshooting',
+      'If the panel cannot identify the correct printer, it ' +
+      'displays an error instead of selecting another printer. ' +
+      'Hover over the error status for more information.'
+    );
+
+    section(
+      'HTTP / HTTPS compatibility',
+      'An HTTPS Fluidd page may block scripts or API requests ' +
+      'from an HTTP CFSync server due to browser security rules.'
+    );
+
+    help.append(summary, content);
+    const card = btn.closest('.settingsCard');
+
+    if (card) {
+      const item = document.createElement('div');
+      item.className = 'settingsItem';
+      item.appendChild(help);
+      card.appendChild(item);
+    } else {
+      container.after(help);
+    }
+  }
+
+  addFluiddHelp('fluiddCopyBtn');
+  addFluiddHelp('fluiddCopyBtnSettings');
 }
 
 function initFluiddUserscript() {
@@ -2104,7 +2271,7 @@ function initFluiddUserscript() {
     btn.onclick = async () => {
       const origin = window.location.origin;
       const fluiddUrl = prompt(
-        'Enter your Fluidd URL (e.g. http://192.168.1.100)\nThis will be used for the @match rule so the script only runs on Fluidd:',
+        'Enter your Fluidd URL (e.g. http://192.168.1.100)\nThis will be used for the @match rule so the script only runs on Fluidd.\n\nPrinter detection is automatic when the hostname matches the printer address.\nFor reverse proxies or shared domains, configure CFSYNC_PRINTER_ID in the generated script.',
         'http://192.168.1.100'
       );
       if (!fluiddUrl) return;
@@ -2122,7 +2289,13 @@ function initFluiddUserscript() {
         '',
         '(function () {',
         "  'use strict';",
-        "  window.CFSYNC_URL = '" + origin + "';",
+        "  window.CFSYNC_URL = " + JSON.stringify(origin) + ";",
+        '',
+        '  // Printer detection is automatic by default.',
+        '  // For reverse proxies or shared domains, uncomment',
+        '  // the following line and enter the printer IP or ID.',
+        "  // window.CFSYNC_PRINTER_ID = '192.168.1.100';",
+        '',
         "  var s = document.createElement('script');",
         "  s.src = window.CFSYNC_URL + '/static/fluidd-panel.js?v=1&t=' + Date.now();",
         "  document.head.appendChild(s);",
@@ -2135,7 +2308,111 @@ function initFluiddUserscript() {
         btn.textContent = '✓ Copied!';
         setTimeout(() => { btn.textContent = prev; }, 2500);
       } catch (_) {
-        prompt('Copy this userscript and paste it into Tampermonkey → New Script:', script);
+        // Clipboard fallback for insecure HTTP contexts.
+        const dialog = document.createElement('dialog');
+
+        dialog.style.cssText =
+          'width:80%;max-width:800px;max-height:85vh;overflow:auto;padding:20px;' +
+          'border:1px solid #888;border-radius:12px;' +
+          'background:#202124;color:#eee;';
+
+        const title = document.createElement('h3');
+        title.textContent = 'CFSync — Tampermonkey Userscript';
+
+        const description = document.createElement('p');
+        description.textContent =
+          'Copy this userscript and paste it into Tampermonkey → New Script.';
+
+        const notes = document.createElement('details');
+        notes.style.cssText =
+          'margin:12px 0;padding:12px;border:1px solid #555;' +
+          'border-radius:8px;font-size:13px;line-height:1.5;';
+
+        const summary = document.createElement('summary');
+        summary.textContent = 'Printer detection — Help / Notes';
+        summary.style.cssText = 'cursor:pointer;font-weight:600;';
+
+        const helpText = document.createElement('div');
+        helpText.style.cssText = 'margin-top:10px;';
+
+        helpText.innerHTML = [
+          '<p><strong>Automatic detection</strong><br>',
+          'No additional configuration is required when the Fluidd ',
+          'hostname matches the printer address in CFSync.</p>',
+
+          '<p><strong>Single printer</strong><br>',
+          'If automatic detection fails, the only configured ',
+          'printer is selected.</p>',
+
+          '<p><strong>Reverse proxies or shared domains</strong><br>',
+          'Uncomment the following line in the generated userscript ',
+          'and replace the example address with your printer IP or ID:</p>',
+
+          '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;">',
+          "window.CFSYNC_PRINTER_ID = '192.168.1.100';",
+          '</pre>',
+
+          '<p>For multiple Fluidd instances, configure the corresponding ',
+          'printer ID in each userscript and restrict its @match rule ',
+          'to the appropriate Fluidd URL.</p>',
+
+          '<p>If the panel displays an error, hover over the status ',
+          'badge for additional information.</p>',
+
+          '<p>HTTPS Fluidd pages may block connections ',
+          'to an HTTP CFSync server.</p>'
+        ].join('');
+
+        notes.append(summary, helpText);
+
+        const textarea = document.createElement('textarea');
+        textarea.value = script;
+        textarea.readOnly = true;
+        textarea.style.cssText =
+          'width:100%;height:350px;resize:none;' +
+          'box-sizing:border-box;padding:12px;' +
+          'background:#121212;color:#eee;' +
+          'font-family:monospace;font-size:13px;';
+
+        const buttons = document.createElement('div');
+        buttons.style.cssText =
+          'display:flex;justify-content:flex-end;gap:10px;margin-top:15px;';
+
+        const copy = document.createElement('button');
+        copy.textContent = 'Copy';
+
+        const close = document.createElement('button');
+        close.textContent = 'Close';
+
+        for (const button of [copy, close]) {
+          button.style.cssText =
+            'padding:8px 18px;cursor:pointer;border-radius:6px;';
+        }
+
+        copy.onclick = () => {
+          textarea.focus();
+          textarea.select();
+
+          try {
+            copy.textContent = document.execCommand('copy')
+              ? 'Copied!'
+              : 'Press Ctrl+C';
+          } catch (_) {
+            copy.textContent = 'Press Ctrl+C';
+          }
+        };
+
+        close.onclick = () => dialog.close();
+
+        dialog.addEventListener('close', () => dialog.remove());
+
+        buttons.append(copy, close);
+        dialog.append(title, description, notes, textarea, buttons);
+        document.body.appendChild(dialog);
+
+        dialog.showModal();
+        textarea.focus();
+        textarea.select();
       }
     };
   }
