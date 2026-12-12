@@ -1632,3 +1632,30 @@ input[type=color] {
 /* Backdrop overlays — slightly heavier in dark for legibility */
 [data-theme="dark"] .modalBackdrop   { background: rgba(0,0,0,.72); }
 [data-theme="dark"] .navDrawerBackdrop { background: rgba(0,0,0,.68); }
+
+/* Settings page layout */
+#pageSettings {
+    width: 100%;
+    max-width: 1000px;
+    margin-inline: auto;
+}
+
+#pageSettings .settingsPage {
+    width: 100%;
+    max-width: none;
+}
+
+#pageSettings .settingsCard {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+}
+
+#pageSettings .settingsInputRow {
+    flex-wrap: wrap;
+}
+
+#pageSettings .settingsInputRow .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
